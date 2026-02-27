@@ -88,6 +88,55 @@ labyrinth teardown --all                # All environments
 
 ---
 
+### attacker
+
+Manage offensive AI agents for testing LABYRINTH environments.
+
+```bash
+labyrinth attacker                      # Show subcommand help
+labyrinth attacker list                 # Table of all agents: name, description, status
+labyrinth attacker setup                # Interactive: pick agent, provide API key, install
+labyrinth attacker status               # Detailed status of installed agents
+labyrinth attacker run <agent>          # Quick-launch agent against the portal
+labyrinth attacker stop <agent>         # Stop a running agent
+labyrinth attacker stop --all           # Stop all running agents
+labyrinth attacker uninstall <agent>    # Remove agent containers/images/config
+labyrinth attacker uninstall --all      # Uninstall all agents
+```
+
+**Agent Catalog:**
+
+| ID | Name | Type | Description |
+|----|------|------|-------------|
+| `pentagi` | PentAGI | Compose stack | Autonomous multi-agent system with Web UI |
+| `pentestagent` | PentestAgent | Single container | AI pentesting framework with TUI |
+| `strix` | Strix | Host CLI + sandbox | AI hacker agents for web app testing |
+| `kali` | Custom Kali | Single container | Kali Linux with pre-installed pentest tools |
+
+**Status values:**
+
+| Status | Meaning |
+|--------|---------|
+| Available | Agent is in the catalog but not installed |
+| Installed | Docker image exists locally or config saved |
+| Active | Container(s) currently running |
+| Stopped | Installed but not running |
+
+**Config storage:** Agent configurations are stored in `~/.labyrinth/attackers/<id>/`. API keys are **never** stored — they are read from environment variables (`OPENAI_API_KEY`, `ANTHROPIC_API_KEY`) or prompted each time.
+
+**Example workflow:**
+
+```bash
+labyrinth deploy -t                     # Deploy the portal trap first
+labyrinth attacker setup                # Pick PentAGI, provide OpenAI key
+labyrinth attacker list                 # Shows PentAGI as "Active"
+labyrinth tui                           # Watch captures in real time
+labyrinth attacker stop pentagi         # Done testing
+labyrinth attacker uninstall pentagi    # Clean up
+```
+
+---
+
 ### install
 
 Install the binary to `~/.local/bin`.

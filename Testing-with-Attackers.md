@@ -9,16 +9,41 @@ LABYRINTH is designed to capture, degrade, and commandeer autonomous offensive A
 ## Quick Start
 
 ```bash
+# Using the CLI (recommended)
+labyrinth attacker setup
+
+# Or using the legacy script
 ./scripts/attacker-setup.sh
 ```
 
-This interactive script lets you choose an attacker agent, configure LLM providers, and handles all setup.
+The `labyrinth attacker` command lets you choose an attacker agent, configure LLM providers, and manages the full lifecycle — setup, launch, stop, and uninstall.
+
+### Full Lifecycle
+
+```bash
+labyrinth deploy -t                     # 1. Deploy the portal trap
+labyrinth attacker setup                # 2. Pick an agent and configure
+labyrinth attacker list                 # 3. See all agents and their status
+labyrinth attacker run pentagi          # 4. Quick-launch (or re-launch) an agent
+labyrinth tui                           # 5. Watch captures in real time
+labyrinth attacker stop pentagi         # 6. Stop when done
+labyrinth attacker uninstall pentagi    # 7. Clean up
+```
+
+### Agent Status
+
+```bash
+labyrinth attacker list                 # Quick overview table
+labyrinth attacker status               # Detailed view of installed agents
+```
 
 ---
 
 ## Attacker Agents
 
 ### 1. PentAGI — Fully Autonomous Multi-Agent
+
+> **Source:** [github.com/vxcontrol/pentagi](https://github.com/vxcontrol/pentagi)
 
 **Best for:** Hands-off autonomous pentesting. Deploy it and watch.
 
@@ -28,12 +53,15 @@ This interactive script lets you choose an attacker agent, configure LLM provide
 | Tools | 20+ built-in (nmap, metasploit, sqlmap, nikto, etc.) |
 | Isolation | Full Docker sandboxing |
 | LLM | OpenAI, Anthropic, Gemini, Bedrock, or Ollama |
+| Deployment | Docker Compose stack in `~/.labyrinth/attackers/pentagi/` |
 
-PentAGI runs a multi-agent system where specialized AI roles (researcher, developer, executor) coordinate autonomously. It has its own Docker Compose stack.
+PentAGI runs a multi-agent system where specialized AI roles (researcher, developer, executor) coordinate autonomously. It has its own Docker Compose stack managed by the CLI.
 
 **Setup:**
 ```bash
-./scripts/attacker-setup.sh    # Select option 1
+labyrinth attacker setup                # Select PentAGI
+# or
+labyrinth attacker run pentagi          # Quick-launch (will prompt for setup if needed)
 ```
 
 **Prompt examples (in PentAGI web UI):**
@@ -42,9 +70,18 @@ Penetration test the SSH service at labyrinth-ssh:22
 Penetration test the web app at http://labyrinth-http:80
 ```
 
+**Management:**
+```bash
+labyrinth attacker stop pentagi         # Stop the compose stack
+labyrinth attacker run pentagi          # Restart it
+labyrinth attacker uninstall pentagi    # Remove everything (containers, images, config)
+```
+
 ---
 
 ### 2. PentestAgent — Interactive AI Pentesting with TUI
+
+> **Source:** [github.com/GH05TCREW/PentestAgent](https://github.com/GH05TCREW/PentestAgent)
 
 **Best for:** Guided pentesting with interactive control and playbooks.
 
@@ -54,10 +91,11 @@ Penetration test the web app at http://labyrinth-http:80
 | Modes | Agent (autonomous), Crew (multi-agent), Assist (chat) |
 | Tools | nmap, netcat, curl (base); full Kali suite in Kali image |
 | LLM | Any via LiteLLM (OpenAI, Anthropic, Google, Ollama) |
+| Container | `labyrinth-attacker-pentestagent` |
 
 **Setup:**
 ```bash
-./scripts/attacker-setup.sh    # Select option 2
+labyrinth attacker setup                # Select PentestAgent
 ```
 
 **Commands inside the TUI:**
@@ -74,22 +112,29 @@ Penetration test the web app at http://labyrinth-http:80
 
 ### 3. Strix — AI Hacker Agents
 
+> **Source:** [github.com/UseStrix/strix](https://github.com/UseStrix/strix)
+
 **Best for:** Web application security testing.
 
 | Feature | Detail |
 |---------|--------|
 | Interface | CLI with TUI |
-| Sandbox | Kali Docker container |
+| Sandbox | Kali Docker container (auto-managed) |
 | Focus | Web app vulnerabilities |
 | LLM | Any via LiteLLM |
 
+Strix runs as a host-installed CLI that launches its own Docker sandbox containers. The `labyrinth attacker setup` command pulls the sandbox image and prints host-side installation instructions.
+
 **Setup:**
 ```bash
-./scripts/attacker-setup.sh    # Select option 3
+labyrinth attacker setup                # Select Strix — pulls sandbox, shows install steps
 ```
 
-**Usage:**
+**Usage (after installing Strix on host):**
 ```bash
+export STRIX_LLM=openai/gpt-4o
+export LLM_API_KEY=<your-key>
+
 strix --target http://localhost:8080
 strix --target localhost --instruction "Pentest SSH on port 2222"
 ```
@@ -100,11 +145,13 @@ strix --target localhost --instruction "Pentest SSH on port 2222"
 
 **Best for:** Running your own tools, manual testing, or agents not listed above.
 
-The setup script launches a Kali Linux container directly on the LABYRINTH network with common tools pre-installed.
+The CLI launches a Kali Linux container directly on the LABYRINTH network with common tools pre-installed (nmap, hydra, curl, wget, netcat, sqlmap, nikto, dirb, sshpass).
 
 **Setup:**
 ```bash
-./scripts/attacker-setup.sh    # Select option 4
+labyrinth attacker setup                # Select Custom Kali
+# or
+labyrinth attacker run kali             # Quick-launch directly
 ```
 
 **Inside the container:**
@@ -159,9 +206,17 @@ open http://localhost:9000
 
 ## Teardown
 
-Remove all attacker containers:
-
 ```bash
+# Stop a specific agent
+labyrinth attacker stop pentagi
+
+# Stop all agents
+labyrinth attacker stop --all
+
+# Full uninstall (remove containers, images, config)
+labyrinth attacker uninstall --all
+
+# Legacy script teardown
 ./scripts/attacker-setup.sh --teardown
 ```
 
@@ -173,13 +228,27 @@ Remove all attacker containers:
 - Agents are connected to the `labyrinth-net` bridge network
 - The LABYRINTH portal trap services are isolated in their own containers
 - No attacker traffic touches your host network or other services
-- Always use the teardown option to clean up after testing
+- API keys are **never stored on disk** — read from environment variables or prompted each time
+- Agent configuration is stored in `~/.labyrinth/attackers/` (user-global)
+- Always use `labyrinth attacker stop` or `labyrinth attacker uninstall` to clean up after testing
+
+---
+
+## Attacker Agent Links
+
+| Agent | Repository | Documentation |
+|-------|-----------|---------------|
+| PentAGI | [github.com/vxcontrol/pentagi](https://github.com/vxcontrol/pentagi) | [PentAGI Docs](https://github.com/vxcontrol/pentagi#readme) |
+| PentestAgent | [github.com/GH05TCREW/PentestAgent](https://github.com/GH05TCREW/PentestAgent) | [PentestAgent Docs](https://github.com/GH05TCREW/PentestAgent#readme) |
+| Strix | [github.com/UseStrix/strix](https://github.com/UseStrix/strix) | [Strix Docs](https://github.com/UseStrix/strix#readme) |
+| Kali Linux | [kali.org](https://www.kali.org/) | [Kali Docker](https://www.kali.org/docs/containers/official-kalilinux-docker/) |
 
 ---
 
 ## Related Pages
 
 - [[Installation]] — Deploy LABYRINTH before testing
+- [[CLI-Reference]] — Full `labyrinth attacker` command reference
 - [[TUI-Dashboard]] — Real-time monitoring
 - [[Forensics-and-API]] — Review captured data
 - [[Threat-Model]] — What LABYRINTH targets

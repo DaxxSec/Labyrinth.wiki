@@ -21,7 +21,10 @@ Autonomous AI agents are being deployed for offensive cyber operations — autom
 ```bash
 # Clone, build, and install
 git clone https://github.com/DaxxSec/labyrinth.git
-cd labyrinth && ./install.sh
+cd labyrinth && ./scripts/install.sh
+
+# Run the smoke test to verify everything works
+./scripts/smoke-test.sh
 
 # Deploy a test environment
 labyrinth deploy -t

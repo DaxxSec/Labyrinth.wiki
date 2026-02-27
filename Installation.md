@@ -29,7 +29,7 @@ chmod +x labyrinth
 ```bash
 git clone https://github.com/DaxxSec/labyrinth.git
 cd labyrinth
-./install.sh
+./scripts/install.sh
 ```
 
 The install script will:
@@ -74,6 +74,16 @@ Your portal trap is now live:
 ---
 
 ## Verify Installation
+
+Before your first real deployment, run the end-to-end smoke test. It builds the CLI, deploys the full stack, exercises every bait endpoint, verifies forensic capture, and tears down cleanly:
+
+```bash
+./scripts/smoke-test.sh
+```
+
+All 22 checks should pass. If any fail, check the output — common issues are Docker not running or ports already in use.
+
+After that, you can check environment status at any time:
 
 ```bash
 labyrinth status               # Check environment health

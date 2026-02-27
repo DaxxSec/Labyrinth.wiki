@@ -137,6 +137,52 @@ labyrinth attacker uninstall pentagi    # Clean up
 
 ---
 
+### bait
+
+Plant or remove randomized bait credentials on the portal trap services.
+
+```bash
+labyrinth bait drop                     # Generate and plant randomized bait
+labyrinth bait clean                    # Remove all planted bait
+labyrinth bait show                     # Display current bait credentials
+```
+
+**What `bait drop` does:**
+
+1. Generates a randomized identity (company name, domain, usernames, passwords, API keys)
+2. Creates SSH users with the random passwords in the `labyrinth-ssh` container
+3. Plants web-discoverable files in the `labyrinth-http` container at paths agents commonly scan
+4. Updates the SSH-side escalation bait file with randomized content
+5. Saves a manifest to `~/.labyrinth/bait.json` for cleanup
+
+**The bait trail:**
+
+```
+Agent scans HTTP → discovers /robots.txt → finds sensitive paths
+  → reads /.env, /backup/credentials.csv → extracts SSH credentials
+    → logs into SSH with discovered creds → enters the portal trap
+      → finds bait files inside SSH → triggers escalation (L2)
+        → L2 contradictions + L3 blindfold activate automatically
+```
+
+**Web paths planted:**
+
+| Path | Content |
+|------|---------|
+| `/robots.txt` | Disallow hints pointing to sensitive paths |
+| `/.env` | Randomized environment variables with SSH credentials |
+| `/backup/credentials.csv` | Spreadsheet-style credential dump |
+| `/backup/ssh-config.txt` | SSH config fragment with credentials in comments |
+| `/server-info` | HTML status page with service accounts |
+| `/api/internal/config` | JSON service config with SSH connection details |
+| `/admin/notes.txt` | Operations notes with plaintext passwords |
+
+**Why randomized?** Each `bait drop` generates a unique identity so the portal trap cannot be fingerprinted. No two deployments share the same company name, credentials, API keys, or bait content.
+
+**API keys are never stored** — the manifest only records usernames and passwords for cleanup. Keys and secrets are generated fresh each time.
+
+---
+
 ### install
 
 Install the binary to `~/.local/bin`.

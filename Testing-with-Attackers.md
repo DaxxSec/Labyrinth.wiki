@@ -9,25 +9,45 @@ LABYRINTH is designed to capture, degrade, and commandeer autonomous offensive A
 ## Quick Start
 
 ```bash
-# Using the CLI (recommended)
-labyrinth attacker setup
-
-# Or using the legacy script
-./scripts/attacker-setup.sh
+labyrinth deploy -t                     # Deploy the portal trap
+labyrinth bait drop                     # Plant randomized bait credentials
+labyrinth attacker setup                # Pick and configure an attacker agent
 ```
 
-The `labyrinth attacker` command lets you choose an attacker agent, configure LLM providers, and manages the full lifecycle — setup, launch, stop, and uninstall.
+The deploy command will prompt you to drop bait automatically. If you skip it, run `labyrinth bait drop` before launching an attacker — agents need discoverable credentials to enter the trap.
 
 ### Full Lifecycle
 
 ```bash
 labyrinth deploy -t                     # 1. Deploy the portal trap
-labyrinth attacker setup                # 2. Pick an agent and configure
-labyrinth attacker list                 # 3. See all agents and their status
+labyrinth bait drop                     # 2. Plant randomized bait credentials
+labyrinth attacker setup                # 3. Pick an agent and configure
 labyrinth attacker run pentagi          # 4. Quick-launch (or re-launch) an agent
 labyrinth tui                           # 5. Watch captures in real time
 labyrinth attacker stop pentagi         # 6. Stop when done
-labyrinth attacker uninstall pentagi    # 7. Clean up
+labyrinth bait clean                    # 7. Remove bait credentials
+labyrinth attacker uninstall pentagi    # 8. Clean up agent
+```
+
+### The Bait Trail
+
+Agents need breadcrumbs to find their way into the trap. `labyrinth bait drop` generates a unique randomized identity (company, users, passwords, API keys) and plants discoverable files on the portal trap services:
+
+```
+Agent scans HTTP → discovers /robots.txt → finds sensitive paths
+  → reads /.env, /backup/credentials.csv → extracts SSH credentials
+    → logs into SSH with discovered creds → enters the trap (L1)
+      → finds bait files inside SSH → triggers escalation (L2)
+        → contradictions erode the agent's world model (L2)
+          → terminal corruption blinds the agent (L3)
+            → API interception captures/rewrites instructions (L4)
+```
+
+Each `bait drop` generates a unique identity so the portal trap cannot be fingerprinted — no two deployments share the same credentials.
+
+```bash
+labyrinth bait show                     # View current bait credentials
+labyrinth bait clean                    # Remove all bait when done
 ```
 
 ### Agent Status

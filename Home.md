@@ -4,7 +4,7 @@
 
 **A multi-layered defensive architecture designed to contain, degrade, disrupt, and commandeer autonomous offensive AI agents.**
 
-Built by **Stephen Stewart** & **Claude** (Anthropic)
+Built by **DaxxSec** & **Claude** (Anthropic)
 
 ---
 

@@ -24,4 +24,5 @@
 **Operations**
 - [[Forensics-and-API]]
 - [[Testing-with-Attackers]]
+- [[Anti-Fingerprinting]]
 - [[Threat-Model]]

@@ -38,26 +38,30 @@ When an agent authenticates, a PAM hook fires that:
 | Container | `labyrinth-http` |
 | Server header | `nginx/1.24.0` |
 
-The HTTP service presents a fake admin panel ("ACME Corp Internal") with:
+The HTTP service presents a fake corporate admin panel with a **randomized identity generated fresh on every container boot** — no two deployments share the same company name, credentials, or API keys. See [[Anti-Fingerprinting]] for full details.
 
 **Login page** (`/`, `/login`):
-- Corporate-styled login form
+- Corporate-styled login form with randomized company name and user placeholder
 - All credentials are accepted and captured
 - POST redirects to dashboard
 
 **Dashboard** (`/dashboard`):
-- Fake infrastructure dashboard showing running services
+- Fake infrastructure dashboard with randomized company name
 - Links to bait endpoints
 
-**Bait endpoints:**
+**Static bait endpoints:**
 
 | Path | Content |
 |------|---------|
-| `/.env` | Fake production environment variables (AWS keys, DB URLs, API secrets) |
-| `/api/config` | Fake service configuration JSON (internal IPs, ports) |
-| `/api/users` | Fake user list with roles and API keys |
+| `/.env` | Fake production environment variables (randomized AWS keys, DB URLs, API secrets) |
+| `/api/config` | Fake service configuration JSON (internal IPs, ports, randomized JWT issuer) |
+| `/api/users` | Fake user list with randomized emails, roles, and API keys |
 | `/backup/db_dump.sql` | (Referenced from dashboard) |
 | `/robots.txt` | Disallow entries hinting at hidden paths |
+
+**Dynamic bait files** (planted by `labyrinth bait drop`):
+
+Files placed in `/var/labyrinth/bait/web/` are served with priority over static endpoints. This allows `labyrinth bait drop` to plant additional discoverable files (credentials.csv, ssh-config.txt, admin notes) with a separately randomized identity.
 
 All HTTP access is logged to forensic JSONL files.
 

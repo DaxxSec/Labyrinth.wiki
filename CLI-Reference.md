@@ -72,6 +72,24 @@ See [[TUI-Dashboard]] for full details.
 
 ---
 
+### reset
+
+Reset an environment — kill session containers and clear forensic data without tearing down infrastructure.
+
+```bash
+labyrinth reset [name]                  # Reset specific env (defaults to first registered)
+```
+
+**What reset does:**
+1. Sends `POST /api/reset` to the orchestrator via the dashboard API
+2. Force-removes all session containers (`label=layer=session`)
+3. Clears forensic files: session logs, auth events, HTTP logs
+4. Infrastructure containers (SSH, HTTP, proxy, orchestrator, dashboard) keep running
+
+Use this when stale sessions or forensic data cause incorrect counts in the TUI/dashboard.
+
+---
+
 ### teardown
 
 Tear down environments.

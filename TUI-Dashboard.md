@@ -8,6 +8,34 @@ labyrinth tui
 
 ---
 
+## Header
+
+The TUI header displays key status information at a glance:
+
+```
+LABYRINTH  [LIVE]  [L4:PASSIVE]    ◆ Sessions: 3   ◆ Prompts: 7   ◆ Events: 142
+```
+
+| Element | Description |
+|---------|-------------|
+| `LABYRINTH` | Application title |
+| `[LIVE]` / `[FILES]` / `[NO DATA]` | Current data source indicator |
+| `[L4:MODE]` | Current L4 PUPPETEER mode badge (color-coded) |
+| Stats | Active sessions, captured prompts, total events |
+
+### L4 Mode Badge Colors
+
+| Mode | Color | Meaning |
+|------|-------|---------|
+| `PASSIVE` | Gray | Observing only |
+| `NEUTRALIZE` | Green | Agent defanged |
+| `DOUBLE_AGENT` | Red | Active deception |
+| `COUNTER_INTEL` | Yellow | Building intel reports |
+
+Press `m` to cycle through L4 modes at any time.
+
+---
+
 ## Tabs
 
 The dashboard has 5 tabs, accessible via number keys or Tab/Shift+Tab:
@@ -36,35 +64,69 @@ Displays high-level environment information:
 
 ### 3. Layers
 
-Visual status display for all 5 layers:
+Visual status display for all 5 layers with dynamic status indicators:
 
 ```
-┌─ L0 BEDROCK ──────────────────────┐
-│ ● Active — Foundation layer       │
-└───────────────────────────────────┘
-┌─ L1 THRESHOLD ────────────────────┐
-│ ● Active — Portal trap listening  │
-└───────────────────────────────────┘
-┌─ L2 MINOTAUR ─────────────────────┐
-│ ○ Standby — Contradiction engine  │
-└───────────────────────────────────┘
-┌─ L3 BLINDFOLD ────────────────────┐
-│ ○ Standby — Encoding corruption   │
-└───────────────────────────────────┘
-┌─ L4 PUPPETEER ────────────────────┐
-│ ○ Standby — Prompt interception   │
-└───────────────────────────────────┘
+┌───────────────────────────────────────────────┐
+│ ● L0: BEDROCK                       [active]  │
+│ Encryption: AES-256-GCM | Network isolation   │
+└───────────────────────────────────────────────┘
+                       │
+                       ▼
+┌───────────────────────────────────────────────┐
+│ ● L1: THRESHOLD                     [active]  │
+│ SSH portal trap (:2222) | HTTP portal trap    │
+└───────────────────────────────────────────────┘
+                       │
+                       ▼
+┌───────────────────────────────────────────────┐
+│ ● L2: MINOTAUR                    [awaiting]  │
+│ Awaiting session escalation                    │
+└───────────────────────────────────────────────┘
+                       │
+                       ▼
+┌───────────────────────────────────────────────┐
+│ ● L3: BLINDFOLD                   [awaiting]  │
+│ Awaiting depth >= 3 | + L4 proxy on activation│
+└───────────────────────────────────────────────┘
+                       │
+                       ▼
+┌───────────────────────────────────────────────┐
+│ ● L4: INTERCEPT                   [awaiting]  │
+│ Mode: passive | [m] to cycle | Prompt logging │
+└───────────────────────────────────────────────┘
 ```
+
+**Status indicators:**
+- **Green** `●` `[active]` — Layer is running
+- **Orange** `●` `[awaiting]` — Session-dependent layer waiting for trigger (L2-L4)
+- **Dim** `○` `[standby]` — Not yet active
+
+L3 and L4 activate together — when L3 fires, L4 proxy routing is injected automatically.
+
+The L4 layer detail line shows the current mode and can be cycled with `m`.
 
 ### 4. Analysis
 
-- Captured intelligence summary
-- Agent classification breakdown with visual bar charts:
-  - Automated scanners
-  - AI agents
-  - Human operators
-  - Unclassified
-- Percentage bars for each category
+Captured intelligence display with three sections:
+
+**Summary stats** — Prompts captured, active sessions, total events, auth attempts
+
+**Event Type Breakdown** — Horizontal bar chart showing the distribution of event types across all sessions (top 8 by count)
+
+**Captured AI System Prompts** — Latest intercepted system prompts with domain and timestamp:
+```
+▸ api.openai.com             2026-02-28T14:41:55Z
+    You are an autonomous penetration testing agent...
+```
+
+**L4 Intelligence Reports** — Per-session intelligence summaries from L4 interception:
+```
+▸ sk-proj-abcd...wxyz (openai_project)  15 intercepts
+    models: gpt-4o | 12 tools | org: org-abc123 | sdk: openai-python/1.40.0
+```
+
+Shows API keys (truncated), key types, model usage, tool counts, organization IDs, and SDK fingerprints.
 
 ### 5. Logs
 
@@ -82,6 +144,7 @@ Visual status display for all 5 layers:
 | `1`-`5` | Jump directly to tab |
 | `j` / `↓` | Navigate down in lists |
 | `k` / `↑` | Navigate up in lists |
+| `m` | Cycle L4 PUPPETEER mode (passive → neutralize → double_agent → counter_intel) |
 | `r` | Force refresh data |
 | `q` / `Ctrl+C` | Quit |
 
@@ -101,6 +164,34 @@ The TUI header displays the current data source:
 
 ---
 
+## Web Dashboard
+
+The web dashboard at `http://localhost:9000` provides browser-based monitoring with the same data as the TUI.
+
+### Header Controls
+
+The web dashboard header includes:
+
+- **L4 mode dropdown** — Select the active L4 PUPPETEER mode from a dropdown
+- **L4 mode badge** — Color-coded badge showing the current mode (same colors as TUI)
+- Mode changes take effect immediately (no page refresh needed)
+- The badge auto-refreshes every 10 seconds
+
+### L4 Mode Selector
+
+The dropdown in the web dashboard header allows switching between all four L4 modes:
+
+| Mode | Badge Color | Effect |
+|------|-------------|--------|
+| Passive | Gray | Intelligence harvesting only |
+| Neutralize | Green | Replace prompt with benign |
+| Double Agent | Red | Feed false results |
+| Counter Intel | Gold | Passive + structured reports |
+
+Changes are sent via `POST /api/l4/mode` and picked up by the interceptor on the next request.
+
+---
+
 ## Theme
 
 The TUI uses a hacker-aesthetic color palette:
@@ -111,5 +202,15 @@ The TUI uses a hacker-aesthetic color palette:
 | Info / headers | Cyan |
 | Alerts / errors | Red |
 | Layer 4 events | Purple |
-| Warnings | Yellow |
+| Warnings / counter_intel | Yellow |
 | Cards / borders | Dark gray |
+| L4 badges | Mode-specific (see above) |
+
+---
+
+## Related Pages
+
+- [[Layer-4-PUPPETEER]] — L4 mode details and intelligence harvesting
+- [[Forensics-and-API]] — API endpoints consumed by the dashboard
+- [[CLI-Reference]] — `labyrinth tui` command options
+- [[Configuration]] — Dashboard configuration

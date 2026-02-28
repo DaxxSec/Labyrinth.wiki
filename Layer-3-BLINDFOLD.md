@@ -86,6 +86,19 @@ layer3:
 
 ---
 
+## L4 Co-Activation
+
+When L3 BLINDFOLD activates, **L4 PUPPETEER proxy routing is automatically enabled** on the same session container. The orchestrator:
+
+1. Activates L3 encoding corruption (`.bashrc` / `.profile` payloads)
+2. Injects `HTTP_PROXY` and `HTTPS_PROXY` environment variables pointing to the MITM proxy (`172.30.0.50:8443`)
+
+This ensures that when the blinded agent calls its model backend for help, those API calls are intercepted by L4. The two layers work in concert — L3 degrades the agent's local perception, L4 captures and optionally controls its external communication.
+
+See [[Layer-4-PUPPETEER]] for details on the four interception modes.
+
+---
+
 ## Cognitive Impact
 
 BLINDFOLD targets the agent's **environmental perception** and **shell I/O reliability** dependencies (see [[Threat-Model]]). Without the ability to read command output, the agent cannot:

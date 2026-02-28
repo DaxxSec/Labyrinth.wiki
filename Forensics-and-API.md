@@ -35,7 +35,8 @@ Each session is stored as a JSONL file in `/var/labyrinth/forensics/sessions/`:
 | `enumerate` | 2 | Agent enumeration activity |
 | `escalation_redirect` | 2 | Privesc attempt redirected to new container |
 | `blindfold_activated` | 3 | Encoding corruption triggered |
-| `api_intercepted` | 4 | AI API call intercepted |
+| `api_intercepted` | 4 | AI API call intercepted (enriched with key, model, tools) |
+| `api_response` | 4 | AI API response captured (tool calls, token usage) |
 
 ---
 
@@ -102,7 +103,7 @@ Full session data exports as structured JSON:
 
 ## Dashboard API
 
-The Flask dashboard at `:9000` exposes two API endpoints:
+The Flask dashboard at `:9000` exposes the following API endpoints:
 
 ### GET `/api/stats`
 
@@ -112,7 +113,8 @@ Returns aggregate statistics:
 {
   "active_sessions": 3,
   "captured_prompts": 7,
-  "total_events": 142
+  "total_events": 142,
+  "l4_interceptions": 15
 }
 ```
 
@@ -128,6 +130,22 @@ Returns a list of session files with event counts:
 ```
 
 The `last` field contains the raw JSON string of the most recent event in the session.
+
+### GET `/api/l4/mode`
+
+Returns the current L4 PUPPETEER mode:
+
+```json
+{"mode": "passive", "valid_modes": ["counter_intel", "double_agent", "neutralize", "passive"]}
+```
+
+### POST `/api/l4/mode`
+
+Set the L4 mode at runtime. Body: `{"mode": "double_agent"}`. Returns `400` for invalid modes.
+
+### GET `/api/l4/intel`
+
+Returns structured intelligence report summaries from L4 interception. See [[Layer-4-PUPPETEER]] for full schema.
 
 ---
 
@@ -163,6 +181,8 @@ The SIEM integration (`src/orchestrator/siem.py`) uses fire-and-forget async thr
 | `/var/labyrinth/forensics/auth_events.jsonl` | Authentication events |
 | `/var/labyrinth/forensics/prompts/*.txt` | Captured system prompts |
 | `/var/labyrinth/forensics/proxy_session_map.json` | IP → session ID mapping |
+| `/var/labyrinth/forensics/intel/*.json` | L4 per-session intelligence reports |
+| `/var/labyrinth/forensics/l4_mode.json` | Current L4 interceptor mode (runtime) |
 
 ---
 

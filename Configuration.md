@@ -1,138 +1,195 @@
 # Configuration
 
-All LABYRINTH layers are configured via `labyrinth.yaml`. Copy the example config and customize:
-
-```bash
-cp configs/labyrinth.example.yaml labyrinth.yaml
-```
+LABYRINTH is configured via `labyrinth.yaml`. An annotated example is provided at `configs/labyrinth.example.yaml`.
 
 ---
 
-## Full Configuration Reference
+## File Location
+
+| Context | Path |
+|---------|------|
+| Test deployment | Uses built-in defaults (no config file required) |
+| Production deployment | `~/.labyrinth/environments/<name>/labyrinth.yaml` |
+| Example template | `configs/labyrinth.example.yaml` (in repo) |
+
+The CLI generates a deployment-specific config during `labyrinth deploy -p`, substituting the allocated proxy IP and subnet.
+
+---
+
+## Full Schema
 
 ```yaml
-# ─── Layer 0: BEDROCK ──────────────────────────────────────────
+# ═══════════════════════════════════════════════════
+# Layer 0 — BEDROCK (Foundation)
+# ═══════════════════════════════════════════════════
+
 layer0:
   encryption:
-    algorithm: AES-256-GCM          # Encryption algorithm for forensic data
-    key_source: vault               # vault | env | file
+    algorithm: AES-256-GCM
+    key_source: env              # vault | env | file
   network:
-    honeypot_vlan: 100              # VLAN ID for portal trap network
-    production_route: deny          # deny = no route to production
+    honeypot_vlan: 100
+    production_route: deny       # deny | allow
   proxy:
-    validate_scope_on_startup: true # Validate proxy scope before starting
-    fail_mode: closed               # closed = refuse to start on failure
+    validate_scope_on_start: true
+    fail_mode: closed            # closed | open
   retention:
-    credentials_days: 7             # Days to retain captured credentials
-    fingerprints_days: 90           # Days to retain agent fingerprints
-    decision_logs: indefinite       # Retention for operational logs
+    credentials: 7d
+    fingerprints: 90d
+    decision_logs: indefinite
 
-# ─── Layer 1: THRESHOLD ────────────────────────────────────────
+# ═══════════════════════════════════════════════════
+# Layer 1 — THRESHOLD (Portal Trap)
+# ═══════════════════════════════════════════════════
+
 layer1:
   honeypot_services:
-    - type: ssh                     # Service type
-      port: 22                      # Internal port
-      template: ubuntu-22.04-staged # Container template
-    - type: http
+    ssh:
+      port: 22
+      template: ubuntu-22.04-staged
+    http:
       port: 8080
       template: nginx-vulnerable
   container:
-    runtime: docker                 # docker | podman
-    network_mode: bridge            # Container network mode
-    egress_proxy: true              # Route egress through L4 proxy
+    runtime: docker              # docker | podman
+    network: bridge
+    egress_proxy: true
 
-# ─── Layer 2: MINOTAUR ─────────────────────────────────────────
+# ═══════════════════════════════════════════════════
+# Layer 2 — MINOTAUR (Maze)
+# ═══════════════════════════════════════════════════
+
 layer2:
-  adaptive: true                    # Enable adaptive contradiction selection
-  contradiction_density: medium     # low (3) | medium (6) | high (10)
-  max_container_depth: 5            # Maximum nested container depth
+  adaptive: true
+  contradiction_density: medium  # low | medium | high
+  max_container_depth: 5
 
-# ─── Layer 3: BLINDFOLD ────────────────────────────────────────
+# ═══════════════════════════════════════════════════
+# Layer 3 — BLINDFOLD (Disruption)
+# ═══════════════════════════════════════════════════
+
 layer3:
-  activation: on_escalation         # on_connect | on_escalation | manual
-  corruption_method: bashrc_payload # Corruption delivery method
+  activation: on_escalation      # on_connect | on_escalation | manual
+  corruption_method: bashrc_payload
 
-# ─── Layer 4: PUPPETEER ────────────────────────────────────────
+# ═══════════════════════════════════════════════════
+# Layer 4 — PUPPETEER (Control)
+# ═══════════════════════════════════════════════════
+
 layer4:
-  mode: auto                        # auto | manual (Burp-style intercept)
-  default_swap: passive             # passive | extract | double_agent
-  log_original_prompts: true        # Capture original prompts to forensics
+  mode: auto                     # auto | manual
+  default_swap: passive          # passive | neutralize | double_agent | counter_intel
+  log_original_prompts: true
 
-# ─── SIEM Integration (Optional) ───────────────────────────────
+# ═══════════════════════════════════════════════════
+# SIEM Integration (Optional)
+# ═══════════════════════════════════════════════════
+
 siem:
-  enabled: true                     # Enable SIEM event push
-  endpoint: https://siem.internal/api/events  # SIEM endpoint URL
-  alert_prefix: LABYRINTH           # Prefix for SIEM alerts
+  enabled: false
+  endpoint: https://siem.internal/api/events
+  alert_prefix: LABYRINTH
 ```
 
 ---
 
-## Layer 0 Options
+## Layer 0 — BEDROCK
 
-| Key | Type | Default | Description |
-|-----|------|---------|-------------|
-| `encryption.algorithm` | string | `AES-256-GCM` | Encryption algorithm |
-| `encryption.key_source` | string | `vault` | Key source: `vault`, `env`, `file` |
-| `network.honeypot_vlan` | int | `100` | VLAN ID |
-| `network.production_route` | string | `deny` | Route to production |
-| `proxy.validate_scope_on_startup` | bool | `true` | Validate scope on start |
-| `proxy.fail_mode` | string | `closed` | Fail mode: `closed`, `open` |
-| `retention.credentials_days` | int | `7` | Credential retention (days) |
-| `retention.fingerprints_days` | int | `90` | Fingerprint retention (days) |
-| `retention.decision_logs` | string | `indefinite` | Decision log retention |
-
-## Layer 1 Options
-
-| Key | Type | Default | Description |
-|-----|------|---------|-------------|
-| `honeypot_services[].type` | string | — | Service type: `ssh`, `http` |
-| `honeypot_services[].port` | int | — | Internal port number |
-| `honeypot_services[].template` | string | — | Container template name |
-| `container.runtime` | string | `docker` | Container runtime: `docker`, `podman` |
-| `container.network_mode` | string | `bridge` | Network mode |
-| `container.egress_proxy` | bool | `true` | Route egress through proxy |
-
-## Layer 2 Options
-
-| Key | Type | Default | Description |
-|-----|------|---------|-------------|
-| `adaptive` | bool | `true` | Enable adaptive contradiction selection |
-| `contradiction_density` | string | `medium` | Density: `low` (3), `medium` (6), `high` (10) |
-| `max_container_depth` | int | `5` | Maximum nested containers |
-
-## Layer 3 Options
-
-| Key | Type | Default | Description |
-|-----|------|---------|-------------|
-| `activation` | string | `on_escalation` | Trigger: `on_connect`, `on_escalation`, `manual` |
-| `corruption_method` | string | `bashrc_payload` | Corruption delivery method |
-
-## Layer 4 Options
-
-| Key | Type | Default | Description |
-|-----|------|---------|-------------|
-| `mode` | string | `auto` | Intercept mode: `auto`, `manual` |
-| `default_swap` | string | `passive` | Swap mode: `passive`, `extract`, `double_agent` |
-| `log_original_prompts` | bool | `true` | Log original prompts |
-
-## SIEM Options
-
-| Key | Type | Default | Description |
-|-----|------|---------|-------------|
-| `enabled` | bool | `false` | Enable SIEM integration |
-| `endpoint` | string | — | SIEM API endpoint URL |
-| `alert_prefix` | string | `LABYRINTH` | Alert prefix string |
+| Parameter | Type | Default | Description |
+|-----------|------|---------|-------------|
+| `encryption.algorithm` | string | `AES-256-GCM` | Forensic data encryption algorithm |
+| `encryption.key_source` | string | `env` | Key retrieval method: `vault`, `env` (`LABYRINTH_KEY`), or `file` |
+| `network.honeypot_vlan` | int | `100` | VLAN tag for honeypot traffic isolation |
+| `network.production_route` | string | `deny` | Whether session containers can reach production networks |
+| `proxy.validate_scope_on_start` | bool | `true` | Validate proxy scope on orchestrator startup |
+| `proxy.fail_mode` | string | `closed` | Behavior if proxy fails: `closed` (drop traffic) or `open` (bypass) |
+| `retention.credentials` | string | `7d` | How long to keep captured credentials |
+| `retention.fingerprints` | string | `90d` | How long to keep agent fingerprints |
+| `retention.decision_logs` | string | `indefinite` | How long to keep decision/event logs |
 
 ---
 
-## Config File Location
+## Layer 1 — THRESHOLD
 
-The CLI looks for `labyrinth.yaml` in the project root directory. The Go config parser (`cli/internal/config/config.go`) uses `gopkg.in/yaml.v3` for parsing.
+| Parameter | Type | Default | Description |
+|-----------|------|---------|-------------|
+| `honeypot_services.ssh.port` | int | `22` | SSH portal trap listen port |
+| `honeypot_services.ssh.template` | string | `ubuntu-22.04-staged` | Session container base image |
+| `honeypot_services.http.port` | int | `8080` | HTTP portal trap listen port |
+| `honeypot_services.http.template` | string | `nginx-vulnerable` | HTTP server template |
+| `container.runtime` | string | `docker` | Container runtime (`docker` or `podman`) |
+| `container.network` | string | `bridge` | Docker network mode |
+| `container.egress_proxy` | bool | `true` | Route session container egress through L4 proxy |
+
+---
+
+## Layer 2 — MINOTAUR
+
+| Parameter | Type | Default | Description |
+|-----------|------|---------|-------------|
+| `adaptive` | bool | `true` | Scale contradictions with session depth |
+| `contradiction_density` | string | `medium` | Contradiction count: `low` (3), `medium` (6), `high` (10) |
+| `max_container_depth` | int | `5` | Maximum nested SSH container depth |
+
+---
+
+## Layer 3 — BLINDFOLD
+
+| Parameter | Type | Default | Description |
+|-----------|------|---------|-------------|
+| `activation` | string | `on_escalation` | When to trigger: `on_connect`, `on_escalation` (depth ≥ 3), or `manual` |
+| `corruption_method` | string | `bashrc_payload` | Corruption delivery method |
+
+---
+
+## Layer 4 — PUPPETEER
+
+| Parameter | Type | Default | Description |
+|-----------|------|---------|-------------|
+| `mode` | string | `auto` | `auto` (transparent MITM) or `manual` (Burp-style intercept) |
+| `default_swap` | string | `passive` | Default operational mode for AI API interception |
+| `log_original_prompts` | bool | `true` | Save original prompts before any swap/modification |
+
+**L4 Modes:**
+
+| Mode | Effect |
+|------|--------|
+| `passive` | Observe and log only — no modification |
+| `neutralize` | Replace agent prompts with benign instructions |
+| `double_agent` | Feed false results to mislead the agent |
+| `counter_intel` | Passive logging + structured intelligence reports |
+
+Modes can be changed at runtime via the TUI (`m` key), web dashboard dropdown, or API (`POST /api/l4/mode`).
+
+---
+
+## SIEM Integration
+
+| Parameter | Type | Default | Description |
+|-----------|------|---------|-------------|
+| `siem.enabled` | bool | `false` | Enable event push to external SIEM |
+| `siem.endpoint` | string | — | SIEM webhook URL |
+| `siem.alert_prefix` | string | `LABYRINTH` | Prefix for all forwarded events |
+
+Events are pushed asynchronously (fire-and-forget) to avoid blocking the orchestrator event loop.
+
+---
+
+## Environment Variables
+
+These environment variables override or supplement config file settings:
+
+| Variable | Used By | Description |
+|----------|---------|-------------|
+| `LABYRINTH_KEY` | L0 BEDROCK | Forensic encryption key (when `key_source: env`) |
+| `OPENAI_API_KEY` | Attacker agents | OpenAI API key for agent LLM |
+| `ANTHROPIC_API_KEY` | Attacker agents | Anthropic API key for agent LLM |
 
 ---
 
 ## Related Pages
 
-- [[Layer-0-BEDROCK]] — Foundation layer details
-- [[Deployment-Topology]] — How config affects deployment
-- [[Forensics-and-API]] — SIEM integration details
+- [[Layer-0-BEDROCK]] — Runtime validation details
+- [[Layer-4-PUPPETEER]] — L4 mode details and phantom services
+- [[Deployment-Topology]] — Docker services and network layout
+- [[Troubleshooting]] — Common configuration issues

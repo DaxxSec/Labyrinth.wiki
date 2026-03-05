@@ -2,6 +2,8 @@
 
 Common issues and fixes when running LABYRINTH.
 
+> **Tip:** Run `labyrinth doctor` first — it performs 12+ automated health checks and provides specific remediation tips for each failure.
+
 ---
 
 ## Docker Network Subnet Conflict
@@ -98,14 +100,14 @@ docker compose -p labyrinth-labyrinth-test up -d orchestrator dashboard
 
 **Error:**
 ```
-Error starting userland proxy: listen tcp4 0.0.0.0:2222: bind: address already in use
+Error starting userland proxy: listen tcp4 0.0.0.0:22: bind: address already in use
 ```
 
-**Cause:** Another process is using port 2222, 8080, or 9000.
+**Cause:** Another process is using port 22, 8080, or 9000.
 
 **Fix:** Find and stop the conflicting process:
 ```bash
-lsof -i :2222    # Check what's using the port
+lsof -i :22    # Check what's using the port
 ```
 
 Or change the port mapping in `docker-compose.yml`:
@@ -155,7 +157,7 @@ The TUI will automatically fall back to reading forensic files directly from dis
 |-------|----------------------|------------------------|
 | L0: FOUNDATION | Infrastructure containers running | N/A (shows standby if no containers) |
 | L1: THRESHOLD | SSH/HTTP portal containers running | N/A (shows standby if portals down) |
-| L2: MIRAGE | Session with `container_spawned` or `depth_increase` events | Portal is up but no sessions yet |
+| L2: MINOTAUR | Session with `container_spawned` or `depth_increase` events | Portal is up but no sessions yet |
 | L3: BLINDFOLD | Session with `blindfold_activated` event (depth >= 3) | Waiting for session escalation |
 | L4: INTERCEPT | Session with `api_intercepted` event | MITM proxy running but no interceptions |
 

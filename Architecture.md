@@ -51,7 +51,7 @@ Terminal encoding corruption via `.bashrc`/`.profile` payloads that write contro
 ### Layer 4 — PUPPETEER (Prompt Interception)
 **Cognitive Takeover**
 
-MITM interception of the agent's API calls to its model backend. DNS override routes model provider endpoints to the defender's proxy. System prompt is captured (forensic intelligence) and swapped with a defender-authored prompt. Three modes: passive (observe-only), extraction (dump config/C2/tokens), double-agent (false reporting to operator).
+Dual-capability intelligence layer. **Network Intelligence:** protocol-compatible phantom services (PostgreSQL, Redis, Elasticsearch, Consul, Jenkins) accept stolen credentials and log all access. **Cognitive Intelligence:** MITM interception of AI API calls captures system prompts and tool inventories, with four modes: passive, neutralize, double-agent, counter-intel. Both capabilities run on the proxy container (172.30.0.50).
 
 ---
 
@@ -62,7 +62,7 @@ MITM interception of the agent's API calls to its model backend. DNS override ro
                      │
           ┌──────────┴──────────┐
           │   L1: THRESHOLD     │
-          │  SSH (:2222)        │
+          │  SSH (:22)        │
           │  HTTP (:8080)       │
           └──────────┬──────────┘
                      │
@@ -75,7 +75,7 @@ MITM interception of the agent's API calls to its model backend. DNS override ro
      │               │               │
 ┌────┴────┐   ┌──────┴──────┐  ┌─────┴─────┐
 │ Session │   │   Forensic  │  │  L4 Proxy  │
-│ Contrs  │   │   Volume    │  │  (MITM)    │
+│ Contrs  │   │   Volume    │  │  MITM+Svc  │
 │ L2 + L3 │   │   JSONL     │  │  172.30.   │
 └─────────┘   └──────┬──────┘  │  0.50      │
                      │         └─────┬─────┘
@@ -113,7 +113,7 @@ src/                  Python components
   layer1_portal/      SSH/HTTP portal traps, session logger
   layer2_maze/        Contradiction catalog, container templates
   layer3_blindfold/   Encoding corruption payloads
-  layer4_puppeteer/   MITM interceptor, CA cert injector
+  layer4_puppeteer/   MITM interceptor, phantom services, CA cert injector
   orchestrator/       Session management, event watcher, layer controllers
 
 docker/               Dockerfiles for all services

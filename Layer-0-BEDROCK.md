@@ -1,92 +1,135 @@
 # Layer 0 — BEDROCK
 
-**Action: HARDEN**
-
-BEDROCK is the foundation layer that ensures the portal trap itself cannot become a liability. It provides operational security and governance for the entire LABYRINTH deployment.
+**Action: HARDEN** — Operational security foundation that validates the runtime environment before any session processing begins.
 
 ---
 
-## Four Pillars
+## Purpose
 
-### 1. Forensic Encryption
-
-All forensic data is encrypted at rest using AES-256-GCM.
-
-| Setting | Options | Default |
-|---------|---------|---------|
-| `algorithm` | AES-256-GCM | AES-256-GCM |
-| `key_source` | `vault` / `env` / `file` | `vault` |
-
-Key sources:
-- **vault** — HashiCorp Vault or similar secret manager
-- **env** — Environment variable
-- **file** — Key file on disk
-
-### 2. Network Isolation
-
-Dedicated VLAN with zero route to production infrastructure.
-
-| Setting | Value |
-|---------|-------|
-| `honeypot_vlan` | 100 |
-| `production_route` | `deny` |
-
-The LABYRINTH network (`labyrinth-net`, `172.30.0.0/24`) is a Docker bridge network. No routes exist to production systems.
-
-### 3. Proxy Scope Enforcement
-
-The MITM proxy validates its scope on startup to prevent accidental interception of non-target traffic.
-
-| Setting | Options | Default |
-|---------|---------|---------|
-| `validate_scope_on_startup` | `true` / `false` | `true` |
-| `fail_mode` | `closed` / `open` | `closed` |
-
-**Fail-closed** means if validation fails, the proxy refuses to start.
-
-### 4. Data Retention Policy
-
-Tiered retention ensures sensitive captured data ages out automatically.
-
-| Data Type | Retention | Purpose |
-|-----------|-----------|---------|
-| Credentials | 7 days | Captured passwords, tokens |
-| Fingerprints | 90 days | Agent behavioral signatures |
-| Decision logs | Indefinite | Operational audit trail |
-
-Implemented by the retention manager (`src/orchestrator/retention.py`), which runs automated cleanup of aged forensic files.
+BEDROCK is the infrastructure validation layer. It runs at orchestrator startup and ensures that the Docker environment, network topology, proxy container, and session template image are all correctly configured before LABYRINTH accepts any connections. If any check fails, the orchestrator logs errors and refuses to start session processing.
 
 ---
 
 ## Runtime Validation
 
-The `BedrockValidator` class (`src/layer0_foundation/bedrock.py`) performs startup checks before the orchestrator enters its main loop:
+The `BedrockValidator` class performs four checks on startup:
 
-1. **Docker connectivity** — Docker socket is reachable
-2. **Network exists** — `labyrinth-net` exists with correct subnet (`172.30.0.0/24`)
-3. **Proxy IP** — Proxy container running at expected IP (`172.30.0.50`)
-4. **Template image** — Session template image (`labyrinth-session-template`) exists
+### 1. Docker Socket
 
-All checks must pass before the orchestrator proceeds.
+Pings the Docker daemon via the mounted socket (`/var/run/docker.sock`) to confirm connectivity. If the socket isn't mounted or the daemon isn't running, all container management fails.
+
+### 2. Network Topology
+
+Verifies the `labyrinth-net` Docker network exists with the expected subnet (`172.30.0.0/24`). Handles Docker Compose name prefixing — the actual network name varies by project (e.g., `labyrinth-labyrinth-test_labyrinth-net`), so the validator searches for any network ending in `_labyrinth-net`.
+
+### 3. Proxy Container
+
+Confirms the L4 proxy container is running at its expected static IP (default: `172.30.0.50`, configurable via `config.layer4.proxy_ip`). The proxy must be reachable before session containers can route traffic through it.
+
+### 4. Session Template Image
+
+Verifies the session template Docker image exists locally. This image is used to spawn L2 session containers on demand. If it hasn't been built (`docker compose build`), container spawning will fail.
 
 ---
 
-## Configuration
+## Encryption
+
+LABYRINTH uses AES-256-GCM for forensic data at rest. The encryption key can be sourced from:
+
+| Source | Description |
+|--------|-------------|
+| `vault` | HashiCorp Vault (production) |
+| `env` | Environment variable (`LABYRINTH_KEY`) |
+| `file` | Key file on disk |
 
 ```yaml
 layer0:
   encryption:
     algorithm: AES-256-GCM
-    key_source: vault       # vault | env | file
+    key_source: env
+```
+
+---
+
+## Network Isolation
+
+LABYRINTH operates on an isolated Docker bridge network with a dedicated subnet:
+
+| Parameter | Default |
+|-----------|---------|
+| Subnet | `172.30.0.0/24` |
+| Proxy IP | `172.30.0.50` (static) |
+| Gateway | `172.30.0.1` |
+| Production route | `deny` (no egress by default) |
+
+Session containers are attached to this network at spawn time. The proxy container has a static IP so that iptables DNAT rules can route outbound traffic through the MITM interceptor.
+
+```yaml
+layer0:
+  network:
+    honeypot_vlan: 100
+    production_route: deny
+```
+
+---
+
+## Proxy Scope Validation
+
+On startup, BEDROCK validates that the proxy's interception scope is correctly configured:
+
+- Transparent proxy listening on port 8443
+- Phantom service ports bound (5432, 6379, 9200, 8500, 8080, 10022)
+- Fail mode: **closed** (if the proxy fails, traffic is dropped rather than bypassed)
+
+```yaml
+layer0:
+  proxy:
+    validate_scope_on_start: true
+    fail_mode: closed
+```
+
+---
+
+## Data Retention
+
+Forensic data retention is enforced automatically by the orchestrator:
+
+| Data Type | Default Retention |
+|-----------|-------------------|
+| Credentials | 7 days |
+| Fingerprints | 90 days |
+| Decision logs | Indefinite |
+
+```yaml
+layer0:
+  retention:
+    credentials: 7d
+    fingerprints: 90d
+    decision_logs: indefinite
+```
+
+The retention policy (`src/orchestrator/retention.py`) runs on a configurable interval, aging out expired forensic files from `/var/labyrinth/forensics/`.
+
+---
+
+## Configuration
+
+See [[Configuration]] for the full `labyrinth.yaml` reference.
+
+```yaml
+layer0:
+  encryption:
+    algorithm: AES-256-GCM
+    key_source: env          # vault | env | file
   network:
     honeypot_vlan: 100
     production_route: deny
   proxy:
-    validate_scope_on_startup: true
-    fail_mode: closed       # closed | open
+    validate_scope_on_start: true
+    fail_mode: closed        # closed | open
   retention:
-    credentials_days: 7
-    fingerprints_days: 90
+    credentials: 7d
+    fingerprints: 90d
     decision_logs: indefinite
 ```
 
@@ -94,6 +137,7 @@ layer0:
 
 ## Related Pages
 
-- [[Architecture]] — Full system overview
-- [[Configuration]] — Complete config reference
-- [[Deployment-Topology]] — Network and service layout
+- [[Architecture]] — How L0 fits into the reverse kill chain
+- [[Configuration]] — Full YAML schema
+- [[Deployment-Topology]] — Network layout and Docker services
+- [[Layer-1-THRESHOLD]] — The next layer up

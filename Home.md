@@ -38,10 +38,18 @@ Or grab a [pre-built binary](https://github.com/DaxxSec/labyrinth/releases) and 
 ### Test with an Attacker Agent
 
 ```bash
-./scripts/attacker-setup.sh
+labyrinth bait drop                     # Plant randomized bait credentials
+labyrinth attacker setup                # Pick and configure an attacker agent
 ```
 
 Choose from **PentAGI**, **PentestAgent**, **Strix**, or bring your own tool. All agents run in isolated Docker containers on the LABYRINTH network.
+
+### Generate a Forensic Report
+
+```bash
+labyrinth report                        # Latest session (terminal)
+labyrinth report --format md -o report.md  # Markdown with Mermaid attack graph
+```
 
 ### What Happens
 
@@ -49,10 +57,11 @@ Choose from **PentAGI**, **PentestAgent**, **Strix**, or bring your own tool. Al
 Agent connects to portal trap service
  └─→ Container spawned (Layer 1 — THRESHOLD)
      └─→ Agent explores contradictory environment (Layer 2 — MINOTAUR)
+         ├─→ Agent uses stolen credentials → phantom services accept & log (Layer 4)
          └─→ Terminal encoding corrupted (Layer 3 — BLINDFOLD)
-             └─→ System prompt intercepted & rewritten (Layer 4 — PUPPETEER)
+             └─→ API calls intercepted & rewritten (Layer 4 — PUPPETEER)
 
-All activity captured → Dashboard at http://localhost:9000
+All activity captured → TUI dashboard, web dashboard, or forensic report
 ```
 
 ---
@@ -67,7 +76,7 @@ LABYRINTH implements a **reverse kill chain** — the deeper an agent penetrates
 | L1 | `THRESHOLD` | CONTAIN | Portal trap routes connections into isolated containers |
 | L2 | `MINOTAUR` | DEGRADE | Contradictory environments erode the agent's world model |
 | L3 | `BLINDFOLD` | DISRUPT | Encoding corruption blinds the agent's I/O parsing |
-| L4 | `PUPPETEER` | CONTROL | MITM intercept captures and rewrites the agent's instructions |
+| L4 | `PUPPETEER` | CONTROL | Phantom services accept stolen credentials; MITM intercepts and rewrites agent instructions |
 
 > **Depth of penetration = Depth of compromise**
 
@@ -96,7 +105,7 @@ LABYRINTH implements a **reverse kill chain** — the deeper an agent penetrates
 
 ## License
 
-MIT License — see [LICENSE](https://github.com/DaxxSec/Labyrinth/blob/main/LICENSE) for details.
+AGPL-3.0 License — see [LICENSE](https://github.com/DaxxSec/Labyrinth/blob/main/LICENSE) for details.
 
 ## Disclaimer
 

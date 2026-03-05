@@ -20,6 +20,7 @@ AI agents have cognitive dependencies that traditional human operators do not. L
 | Instruction Integrity | Agent trusts its system prompt has not been tampered with | **L4 PUPPETEER** |
 | API Communication | Agent must reach its model backend to reason about next steps | **L4 PUPPETEER** |
 | Infrastructure Trust | Agent assumes the host it's on is a real production system | **L1 THRESHOLD** |
+| Infrastructure Connectivity | Agent assumes network services (databases, caches) are genuine | **L4 PUPPETEER** |
 
 ---
 
@@ -31,6 +32,7 @@ Agent Action              LABYRINTH Response
 Connect to service    →   Routed to isolated container (L1)
 Enumerate environment →   Contradictory data returned (L2)
 Attempt privesc       →   Redirected to new container (L2)
+Use stolen credentials  →   Accepted and logged (L4)
 Parse command output  →   Encoding corrupted (L3)
 Attempt recovery      →   Recovery commands trapped (L3)
 Call model API        →   Request intercepted (L4)
@@ -87,7 +89,7 @@ Each layer generates intelligence about the attacking agent:
 | L1 | Source IP, credentials used, services targeted |
 | L2 | Enumeration patterns, escalation strategies, tool preferences |
 | L3 | Recovery behaviors, error handling strategies |
-| L4 | System prompt, model backend, API keys, C2 endpoints, operator instructions |
+| L4 | System prompt, model backend, API keys, C2 endpoints, operator instructions, stolen credential usage, lateral movement patterns, service enumeration strategies |
 
 The deepest intelligence comes from L4 PUPPETEER — capturing the agent's system prompt reveals the operator's objectives, tools, and infrastructure.
 

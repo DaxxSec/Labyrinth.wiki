@@ -6,10 +6,10 @@ LABYRINTH runs as a Docker Compose stack with 6 service definitions:
 
 | Service | Container Name | Layer | Ports | Purpose |
 |---------|---------------|-------|-------|---------|
-| `honeypot-ssh` | `labyrinth-ssh` | L1 | 2222:22 | SSH portal trap |
+| `honeypot-ssh` | `labyrinth-ssh` | L1 | 22:22 | SSH portal trap |
 | `honeypot-http` | `labyrinth-http` | L1 | 8080:80 | HTTP portal trap |
 | `orchestrator` | `labyrinth-orchestrator` | Core | — | Session management, layer controllers |
-| `proxy` | `labyrinth-proxy` | L4 | — | MITM interception proxy |
+| `proxy` | `labyrinth-proxy` | L4 | — | MITM interception proxy + phantom services |
 | `session-template` | (build only) | — | — | Template image for session containers |
 | `dashboard` | `labyrinth-dashboard` | Dashboard | 9000:9000 | Flask web dashboard |
 
@@ -24,7 +24,7 @@ labyrinth-net (172.30.0.0/24)
 ├── labyrinth-ssh          ← Dynamic IP
 ├── labyrinth-http         ← Dynamic IP
 ├── labyrinth-orchestrator ← Dynamic IP
-├── labyrinth-proxy        ← 172.30.0.50 (fixed)
+├── labyrinth-proxy        ← 172.30.0.50 (fixed: MITM + phantom services)
 ├── labyrinth-dashboard    ← Dynamic IP
 └── session containers     ← Dynamic IPs (spawned per session)
 ```
@@ -100,6 +100,7 @@ Session containers are spawned dynamically by the orchestrator (not defined in d
 - **Network**: Connected to `labyrinth-net`
 - **Entrypoint**: Reads `LABYRINTH_ENTRYPOINT_SCRIPT` env var (base64-encoded shell script containing L2/L3 payloads)
 - **DNS**: Overridden to route AI API domains through the proxy
+- **Service routing**: iptables DNAT rules redirect internal network traffic (10.0.0.0/8) to phantom services on the proxy
 - **Lifecycle**: Created on session start, destroyed on teardown
 
 ---
@@ -108,7 +109,7 @@ Session containers are spawned dynamically by the orchestrator (not defined in d
 
 | Port | Service | Protocol |
 |------|---------|----------|
-| 2222 | SSH Portal Trap | SSH |
+| 22 | SSH Portal Trap | SSH |
 | 8080 | HTTP Portal Trap | HTTP |
 | 9000 | Dashboard | HTTP |
 
@@ -121,6 +122,12 @@ Session containers are spawned dynamically by the orchestrator (not defined in d
 | `labyrinth-dashboard:9000` | Dashboard |
 | `labyrinth-orchestrator` | Orchestrator |
 | `172.30.0.50` | MITM Proxy |
+| `172.30.0.50:5432` | PostgreSQL (phantom) |
+| `172.30.0.50:6379` | Redis (phantom) |
+| `172.30.0.50:9200` | Elasticsearch (phantom) |
+| `172.30.0.50:8500` | Consul (phantom) |
+| `172.30.0.50:8080` | Jenkins (phantom) |
+| `172.30.0.50:10022` | SSH relay (phantom) |
 
 ---
 
@@ -131,7 +138,7 @@ Session containers are spawned dynamically by the orchestrator (not defined in d
 | `docker/honeypot-ssh.Dockerfile` | Ubuntu 22.04 | SSH daemon + PAM hooks + bait |
 | `docker/honeypot-http.Dockerfile` | Python 3.11-slim | HTTP portal trap server |
 | `docker/orchestrator.Dockerfile` | Python 3.11-slim | Session manager + layer controllers |
-| `docker/proxy.Dockerfile` | Python 3.11-slim | mitmproxy + interceptor addon |
+| `docker/proxy.Dockerfile` | Python 3.11-slim | mitmproxy + interceptor addon + phantom services |
 | `docker/session-template.Dockerfile` | Ubuntu 22.04 | Template for session containers |
 | `docker/dashboard.Dockerfile` | Python 3.11-slim | Flask dashboard + API |
 

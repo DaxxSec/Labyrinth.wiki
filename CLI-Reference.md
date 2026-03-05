@@ -65,8 +65,19 @@ Shows a formatted table with name, type, mode, and creation timestamp.
 Launch the interactive TUI monitoring dashboard.
 
 ```bash
-labyrinth tui
+labyrinth tui                              # Default
+labyrinth tui --notify                     # Enable desktop notifications
+labyrinth tui --webhook https://hooks...   # Send alerts to Slack/Discord
+labyrinth tui --env my-env                 # Target specific environment
 ```
+
+**Flags:**
+
+| Flag | Description |
+|------|-------------|
+| `--notify` | Enable desktop notifications for new sessions/events |
+| `--webhook` | Webhook URL for Slack/Discord alert integration |
+| `--env` | Target a specific registered environment by name |
 
 See [[TUI-Dashboard]] for full details.
 
@@ -120,6 +131,7 @@ labyrinth attacker stop <agent>         # Stop a running agent
 labyrinth attacker stop --all           # Stop all running agents
 labyrinth attacker uninstall <agent>    # Remove agent containers/images/config
 labyrinth attacker uninstall --all      # Uninstall all agents
+labyrinth attacker prompt              # Print suggested prompt for current bait
 ```
 
 **Agent Catalog:**
@@ -201,6 +213,106 @@ Agent scans HTTP → discovers /robots.txt → finds sensitive paths
 
 ---
 
+### report
+
+Generate a forensic attack report from captured session data.
+
+```bash
+labyrinth report                           # Latest session (terminal output)
+labyrinth report <session-id>              # Specific session
+labyrinth report --all                     # All sessions
+labyrinth report --format md -o report.md  # Export Markdown with Mermaid attack graph
+labyrinth report --format json             # JSON to stdout
+```
+
+**Flags:**
+
+| Flag | Default | Description |
+|------|---------|-------------|
+| `--format` | `terminal` | Output format: `terminal`, `md`, `json` |
+| `-o` / `--output` | — | Write output to file instead of stdout |
+| `--all` | `false` | Generate reports for all sessions |
+
+**Report contents:**
+
+| Section | Description |
+|---------|-------------|
+| Executive Summary | Duration, attacker type, layers reached, confusion score, risk level |
+| Attack Timeline | Chronological events with MITRE ATT&CK tactic and technique mapping |
+| Credentials | Planted vs captured credentials, bait hit rate, novel attempts |
+| Services Explored | Phantom service engagement (connections, auth, queries, samples) |
+| Tools Analysis | User agent, SDK fingerprint, API keys (masked), model usage, command inventory |
+| Attack Graph | Mermaid flowchart showing attack progression with layer-colored nodes |
+| Effectiveness Assessment | What worked, what didn't, intelligence captured |
+
+**Data sources:** Tries the dashboard API first (`http://localhost:9000`), falls back to reading JSONL files directly from `/var/labyrinth/forensics/`.
+
+The Markdown format produces a GitHub/VS Code-renderable document with a `mermaid` fenced block for the attack graph.
+
+---
+
+### doctor
+
+Run diagnostic health checks on the LABYRINTH environment.
+
+```bash
+labyrinth doctor
+```
+
+Runs 12+ checks and reports pass/fail with remediation tips:
+
+| Check | What It Verifies |
+|-------|------------------|
+| Docker daemon | Docker is running and accessible |
+| Docker Compose | Compose binary installed |
+| Core containers | SSH, HTTP, orchestrator, proxy, dashboard running |
+| Port bindings | Ports 22, 8080, 9000 are mapped correctly |
+| Dashboard API | `/api/health` responds |
+| Proxy entrypoint | `start.sh` running (not bare mitmdump) |
+| Phantom services | PostgreSQL, Redis, ES, Consul, Jenkins, SSH relay listening |
+| Identity config | `config.json` loaded in proxy container |
+| MITM interceptor | Interceptor addon active |
+| Bait planted | Bait credentials exist |
+| Bait sync | Credentials consistent across SSH and HTTP containers |
+| L4 services API | `/api/l4/services` responds |
+
+---
+
+### logs
+
+Stream real-time color-coded logs from LABYRINTH containers.
+
+```bash
+labyrinth logs                             # All services
+labyrinth logs ssh http                    # Specific services only
+labyrinth logs --tail 50                   # Show last 50 lines before following
+```
+
+**Flags:**
+
+| Flag | Default | Description |
+|------|---------|-------------|
+| `--tail` | `20` | Number of historical lines to show before streaming |
+
+Services: `ssh`, `http`, `orchestrator`, `proxy`, `dashboard`. Each service gets a distinct color in the merged log stream.
+
+Also available as `labyrinth logwatch` (alias).
+
+---
+
+### completion
+
+Generate or install shell autocompletion.
+
+```bash
+labyrinth completion bash                  # Print bash completion script
+labyrinth completion zsh                   # Print zsh completion script
+labyrinth completion fish                  # Print fish completion script
+labyrinth completion install               # Auto-install for current shell
+```
+
+---
+
 ### install
 
 Install the binary to `~/.local/bin`.
@@ -210,6 +322,19 @@ labyrinth --install
 ```
 
 Copies the binary and validates the PATH.
+
+---
+
+### multi-dashboard
+
+Launch an aggregated dashboard across all registered environments.
+
+```bash
+labyrinth multi-dashboard                  # Default port 9999
+labyrinth multi-dashboard --port 8888      # Custom port
+```
+
+Exposes `/api/environments`, `/api/aggregate/stats`, and `/api/aggregate/sessions` endpoints that merge data from all registered environments.
 
 ---
 

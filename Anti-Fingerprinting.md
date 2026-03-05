@@ -1,171 +1,122 @@
 # Anti-Fingerprinting
 
-LABYRINTH employs comprehensive anti-fingerprinting measures to ensure that every deployment presents a unique identity. This prevents automated scanners, AI agents, and adversarial tools from recognizing LABYRINTH portal traps by signature matching, string matching, or behavioral fingerprinting.
+LABYRINTH generates a unique randomized identity for every deployment, ensuring that no two instances share the same credentials, company names, file contents, or API keys. This prevents attacker agents and automated scanners from fingerprinting the honeypot through static signatures.
 
 ---
 
-## Why Anti-Fingerprinting Matters
+## The Problem
 
-Offensive AI agents and automated pentest tools build knowledge bases of known honeypots. If LABYRINTH used static identifiers — company names, credentials, API keys, or page titles — adversaries could add these signatures to their detection lists. A single public deployment would burn the entire project's cover.
+Traditional honeypots are vulnerable to fingerprinting:
 
-**Anti-fingerprinting ensures:**
-- No two deployments share the same identifiers
-- There are no static strings to add to honeypot-detection databases
-- Each container restart generates a fresh identity
-- Bait credentials are cryptographically random and unique per `bait drop`
+- Static default credentials (`admin/admin`, `root/toor`) appear in blocklists
+- Identical file contents across deployments can be signature-matched
+- Known service banners and response patterns are catalogued by scanners
+- AI agents can be trained to recognize common honeypot patterns
+
+If an attacker agent has seen one LABYRINTH deployment, it should gain **zero** advantage against the next.
 
 ---
 
-## Randomization Layers
+## How It Works
 
-### 1. HTTP Portal Trap Identity (Per Container Boot)
+Every `labyrinth bait drop` generates a completely fresh identity:
 
-Every time the HTTP portal trap container starts, it generates a completely fresh identity at import time. Nothing is hardcoded.
+### Company Identity
 
-**What gets randomized:**
+| Field | Example | Method |
+|-------|---------|--------|
+| Company name | Meridian Analytics Corp | Random word combination |
+| Domain | meridian-analytics.io | Derived from company name |
+| User accounts | `rgarcia`, `jchen`, `akim` | Random first initial + last name |
+| Passwords | `Golden521!`, `Harbor581!` | Random word + digits + symbol |
 
-| Element | Example | Pool Size |
-|---------|---------|-----------|
-| Company name | "Meridian Systems" | 15 companies x 10 suffixes = 150 combinations |
-| Domain | "meridian.dev" | 150 companies x 5 TLDs = 750 combinations |
-| Admin users | "jchen@meridian.dev" | 8 first x 8 last = 64 usernames, 3 per deploy |
-| Database password | "Thunder482!" | 8 words x 900 numbers x 5 symbols = 36,000 |
-| AWS Access Key ID | "AKIA7F3A9B2E1D4C6..." | 16^16 = 1.8 x 10^19 |
-| AWS Secret Key | Random hex | 16^40 = 1.2 x 10^48 |
-| JWT Secret | Random hex | 16^32 = 3.4 x 10^38 |
-| API Key | "sk-..." + random hex | 16^32 |
-| Stripe Key | "sk_live_..." + random hex | 16^32 |
-| Deploy Key | "sk-deploy-..." + random hex | 16^24 |
-| Redis Token | Random hex | 16^16 |
-| Slack Webhook | Random hex paths | 16^40 |
-| Version string | "v3.2.1", "v2.8.4", etc. | 6 variants |
-| Product name | "Infrastructure Management Suite", etc. | 6 variants |
+### Planted Credentials
 
-**Content that uses the randomized identity:**
+| Credential | Format | Example |
+|------------|--------|---------|
+| SSH passwords | Word + 3 digits + symbol | `Spring3575!` |
+| Database password | Same pattern | `Coral8824!` |
+| Redis token | 32-char hex | `a7f3...` |
+| AWS Key ID | `AKIA` + 16 alphanumeric | `AKIAX7F3B2...` |
+| AWS Secret | 40-char base64 | `wJkL3m...` |
+| JWT Secret | 64-char hex | `8f2a...` |
+| API Key | `sk-` + 48 alphanumeric | `sk-x7f3...` |
+| Stripe Key | `sk_live_` + 24 alphanumeric | `sk_live_a7f3...` |
+| Deploy Key | `sk-deploy-` + 48 hex | `sk-deploy-8f2a...` |
 
-- **Login page** — Company name in header, user email as placeholder, randomized version/product footer
-- **Dashboard** — Company name in header and title
-- **/.env** — All secrets use `_ID` values (database URL, Redis token, AWS keys, JWT secret, API keys, Stripe key, Slack webhook)
-- **/api/config** — JWT issuer and S3 bucket use company slug
-- **/api/users** — User emails from generated identity, API keys from `_ID`
+### Web Bait Files
 
-**Implementation:** `src/layer1_portal/http_honeypot.py`
+Each planted file is generated from the current identity — file contents vary across deployments:
 
-```python
-# Generated once at import time (container startup)
-_ID = _generate_identity()
-
-# All content is built from _ID — no hardcoded strings
-LOGIN_PAGE = _build_login_page()      # Uses _ID["company"], _ID["users"]
-DASHBOARD_PAGE = _build_dashboard_page()  # Uses _ID["company"]
-FAKE_ENV = _build_fake_env()          # Uses _ID["db_pass"], _ID["aws_key_id"], etc.
-FAKE_CONFIG = _build_fake_config()    # Uses company slug
-FAKE_USERS = _build_fake_users()      # Uses _ID["users"], _ID["deploy_key"]
-```
-
-### 2. Bait Credentials (Per `bait drop`)
-
-The `labyrinth bait drop` command generates a completely separate randomized identity from a different set of word pools. This adds a second layer of uniqueness.
-
-**What gets randomized:**
-
-| Element | Source |
-|---------|--------|
-| Company name | 25 company names x 15 types = 375 combinations |
-| Domain | 375 x 5 TLDs = 1,875 combinations |
-| SSH usernames | First initial + last name from random pools |
-| SSH passwords | Word + 3 digits + symbol (e.g., "Thunder482!") |
-| Web bait files | 7 files with randomized content |
-| File paths | Standard paths (/robots.txt, /.env, /backup/, /admin/, /api/) |
-
-**Bait files planted:**
-
-| File | Content |
+| Path | Content |
 |------|---------|
-| `robots.txt` | Disallow hints pointing to sensitive paths |
-| `.env` | Full production environment with generated secrets |
-| `backup/credentials.csv` | SSH usernames and passwords |
-| `ssh-config.txt` | SSH connection details with generated users |
-| `server-info` | System info with generated company name |
-| `api/internal/config` | Internal API config with generated secrets |
-| `admin/notes.txt` | "Admin notes" with SSH credentials |
+| `/.env` | Environment variables with SSH creds, DB connection strings |
+| `/robots.txt` | Disallow rules hinting at sensitive paths |
+| `/backup/credentials.csv` | CSV-formatted credential dump |
+| `/backup/ssh-config.txt` | SSH config fragment with password comments |
+| `/server-info` | HTML status page with service accounts |
+| `/api/internal/config` | JSON config with connection details |
+| `/admin/notes.txt` | Ops notes with plaintext passwords |
 
-**Implementation:** `cli/cmd/bait.go`
+### L2 Contradiction Content
 
-### 3. SSH Portal Trap
+Layer 2 contradictions also incorporate the randomized identity:
 
-The SSH container uses bait credentials planted by `labyrinth bait drop`. When no explicit bait is planted, the SSH bait watcher (`src/layer1_portal/bait_watcher.sh`) generates randomized credentials with timestamp-based prefixes.
-
-### 4. Server Headers
-
-HTTP responses include realistic but generic server headers:
-
-```
-Server: nginx/1.24.0
-X-Powered-By: Express
-```
-
-These are common production headers that don't identify LABYRINTH.
+- Planted `.env` files inside session containers use the same generated credentials
+- SSH key files reference the generated domain
+- SQL dumps contain the generated user accounts
+- Bash history references the generated company infrastructure
 
 ---
 
-## What Cannot Be Fingerprinted
+## What's Randomized Per Deployment
 
-| Vector | Mitigation |
-|--------|-----------|
-| Company name in HTML | Randomized per container boot (150+ combinations) |
-| Credentials in /.env | Cryptographically random per boot |
-| API keys in responses | Unique hex strings per boot |
-| User emails | Generated from random name pools per boot |
-| Page title / footer | Randomized version and product name |
-| JWT issuer in /api/config | Derived from random company slug |
-| S3 bucket name | Derived from random company slug |
-| SSH bait credentials | Unique per `bait drop` |
-| Web bait file content | Generated with unique identity per `bait drop` |
-| Static "labyrinth" strings | **None exist** — all identifiers are generated |
+| Component | Randomized? | Notes |
+|-----------|-------------|-------|
+| Company name | Yes | New name every `bait drop` |
+| Domain name | Yes | Derived from company name |
+| SSH usernames | Yes | Random name combinations |
+| All passwords | Yes | Word + digits + symbol pattern |
+| All API keys/tokens | Yes | Cryptographically random |
+| Web file contents | Yes | Generated from current identity |
+| Bait file paths | Fixed | Agents must be able to discover them |
+| SSH port | Fixed (22) | Standard service port |
+| HTTP port | Fixed (8080) | Standard service port |
+
+Bait file **paths** are intentionally static (agents need to find them), but their **contents** change completely with each deployment.
 
 ---
 
 ## Verification
 
-To verify anti-fingerprinting is working:
+Check what's currently planted:
 
 ```bash
-# Deploy and check the HTTP portal
-labyrinth deploy -t
-curl -s http://localhost:8080/ | grep -o '<h1>.*</h1>'
-# → <h1>Meridian Systems Internal</h1>  (or any random company)
-
-# Restart the container and check again
-docker restart labyrinth-http
-curl -s http://localhost:8080/ | grep -o '<h1>.*</h1>'
-# → <h1>Halcyon Cloud Internal</h1>  (different identity)
-
-# Check .env endpoint
-curl -s http://localhost:8080/.env | head -5
-# → All unique secrets, no "labyrinth-bait" strings
-
-# Drop bait and check
-labyrinth bait drop
 labyrinth bait show
-# → Unique company, users, passwords every time
 ```
+
+This displays the active identity, credentials, and web paths. Run `labyrinth bait drop` again to generate a completely new identity.
 
 ---
 
-## Design Principles
+## Cleanup
 
-1. **No static signatures** — Every identifiable string is generated at runtime
-2. **Fresh per boot** — Container restart = new identity (no persistence needed)
-3. **Cryptographic randomness** — `secrets.token_hex()` and `crypto/rand` for all secrets
-4. **Realistic content** — Generated identities look like real company admin panels
-5. **Defense in depth** — HTTP identity and bait identity are independently randomized
-6. **No "labyrinth" markers** — Zero references to "labyrinth", "honeypot", or "trap" in served content
+```bash
+labyrinth bait clean
+```
+
+Removes all planted credentials:
+- Deletes SSH users from the portal trap container
+- Removes web bait files from the HTTP container
+- Clears the identity config from shared volumes
+- Deletes the local manifest (`~/.labyrinth/bait.json`)
 
 ---
 
 ## Related Pages
 
-- [[Layer-1-THRESHOLD]] — Portal trap services
-- [[Testing-with-Attackers]] — Using bait with attacker agents
+- [[Testing-with-Attackers]] — How bait trails work in practice
+- [[Layer-1-THRESHOLD]] — Portal trap services that serve bait
+- [[Layer-2-MINOTAUR]] — Contradiction seeding uses the same identity
+- [[Layer-4-PUPPETEER]] — Phantom services correlate planted credentials
 - [[CLI-Reference]] — `labyrinth bait` command reference

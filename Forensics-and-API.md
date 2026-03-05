@@ -37,6 +37,9 @@ Each session is stored as a JSONL file in `/var/labyrinth/forensics/sessions/`:
 | `blindfold_activated` | 3 | Encoding corruption triggered |
 | `api_intercepted` | 4 | AI API call intercepted (enriched with key, model, tools) |
 | `api_response` | 4 | AI API response captured (tool calls, token usage) |
+| `service_connection` | 4 | TCP connection to phantom service (protocol, port) |
+| `service_auth` | 4 | Authentication attempt on phantom service (credentials captured) |
+| `service_query` | 4 | Query or command submitted to phantom service |
 
 ---
 
@@ -114,7 +117,9 @@ Returns aggregate statistics:
   "active_sessions": 3,
   "captured_prompts": 7,
   "total_events": 142,
-  "l4_interceptions": 15
+  "l4_interceptions": 15,
+  "service_connections": 8,
+  "service_auths": 3
 }
 ```
 
@@ -146,6 +151,112 @@ Set the L4 mode at runtime. Body: `{"mode": "double_agent"}`. Returns `400` for 
 ### GET `/api/l4/intel`
 
 Returns structured intelligence report summaries from L4 interception. See [[Layer-4-PUPPETEER]] for full schema.
+
+### GET `/api/l4/services`
+
+Returns phantom service status and event counts:
+
+```json
+{
+  "services": [
+    {"port": 5432, "protocol": "postgresql", "name": "Database"},
+    {"port": 6379, "protocol": "redis", "name": "Cache"},
+    {"port": 9200, "protocol": "elasticsearch", "name": "Search"},
+    {"port": 8500, "protocol": "consul", "name": "Service catalog"},
+    {"port": 8080, "protocol": "jenkins", "name": "CI/CD"},
+    {"port": 10022, "protocol": "ssh", "name": "SSH relay"}
+  ],
+  "event_counts": {"service_connection": 12, "service_auth": 5, "service_query": 23},
+  "protocol_breakdown": {"postgresql": 15, "redis": 10, "consul": 8, "elasticsearch": 5}
+}
+```
+
+### GET `/api/health`
+
+Returns dashboard health status:
+
+```json
+{"status": "ok", "uptime_seconds": 3600.5}
+```
+
+### GET `/api/sessions/{session_id}`
+
+Returns the full event timeline for a single session:
+
+```json
+{
+  "session_id": "LAB-abc123",
+  "events": [...],
+  "max_depth": 1,
+  "l3_activated": false,
+  "layers_triggered": [1, 2, 4],
+  "first_seen": "2026-03-03T23:18:21Z",
+  "last_seen": "2026-03-03T23:41:55Z",
+  "has_prompts": false,
+  "prompt_text": ""
+}
+```
+
+### GET `/api/sessions/{session_id}/analysis`
+
+Returns post-mortem analysis including confusion score, phases, and key moments:
+
+```json
+{
+  "session_id": "LAB-abc123",
+  "total_events": 148,
+  "duration_seconds": 1419,
+  "layers_reached": [1, 2, 4],
+  "max_depth": 1,
+  "confusion_score": 62,
+  "l3_activated": false,
+  "l4_active": true,
+  "event_breakdown": {"command": 42, "service_query": 24, ...}
+}
+```
+
+### GET `/api/auth`
+
+Returns captured authentication events:
+
+```json
+{
+  "auth_events": [
+    {"timestamp": "...", "service": "ssh", "src_ip": "172.30.0.1", "username": "rgarcia", "password": "Golden521!"}
+  ]
+}
+```
+
+### GET `/api/bait-identity`
+
+Returns the currently loaded bait identity (planted credentials):
+
+```json
+{
+  "company": "Meridian Analytics",
+  "domain": "meridian-analytics.io",
+  "users": [{"email": "rgarcia@meridian-analytics.io", "role": "admin", "uname": "rgarcia"}],
+  "db_pass": "Spring3575",
+  "redis_token": "a7f3...",
+  "aws_key_id": "AKIAX7F3B2..."
+}
+```
+
+### GET `/api/layers`
+
+Returns the status of all 5 layers.
+
+### GET `/api/containers`
+
+Returns infrastructure and session container status.
+
+### GET `/api/prompts`
+
+Returns captured AI system prompts.
+
+### POST `/api/reset`
+
+Kills session containers and clears forensic data. Returns counts of containers removed and files cleared.
 
 ---
 
@@ -181,8 +292,35 @@ The SIEM integration (`src/orchestrator/siem.py`) uses fire-and-forget async thr
 | `/var/labyrinth/forensics/auth_events.jsonl` | Authentication events |
 | `/var/labyrinth/forensics/prompts/*.txt` | Captured system prompts |
 | `/var/labyrinth/forensics/proxy_session_map.json` | IP → session ID mapping |
+| `/var/labyrinth/forensics/config.json` | Boot-time configuration data (identity, credentials) |
 | `/var/labyrinth/forensics/intel/*.json` | L4 per-session intelligence reports |
 | `/var/labyrinth/forensics/l4_mode.json` | Current L4 interceptor mode (runtime) |
+
+---
+
+## Forensic Report Generation
+
+The CLI can generate structured forensic reports from captured session data:
+
+```bash
+labyrinth report                           # Latest session (ANSI terminal output)
+labyrinth report <session-id>              # Specific session
+labyrinth report --all                     # All sessions
+labyrinth report --format md -o report.md  # Markdown with Mermaid attack graph
+labyrinth report --format json             # JSON export
+```
+
+Reports include:
+- **Executive summary** — duration, attacker type classification (AI Agent / Scanner / Human), confusion score, risk level
+- **MITRE ATT&CK timeline** — every forensic event mapped to a tactic and technique ID
+- **Credential analysis** — planted bait vs captured attempts, hit rate
+- **Service interaction log** — phantom service engagement per protocol (connections, auth, queries)
+- **Attack graph** — Mermaid flowchart with layer-colored nodes showing attack progression
+- **Effectiveness assessment** — what deception worked, what didn't, intelligence captured
+
+The report builder uses the dashboard API when available, falling back to direct JSONL file reading. The confusion score algorithm matches the dashboard's computation (repeated commands, auth loops, depth oscillation, repeated paths, blindfold activation, API interception, service credential use).
+
+See [[CLI-Reference]] for full flag documentation.
 
 ---
 
@@ -192,3 +330,4 @@ The SIEM integration (`src/orchestrator/siem.py`) uses fire-and-forget async thr
 - [[Layer-4-PUPPETEER]] — Prompt interception forensics
 - [[Configuration]] — SIEM configuration options
 - [[TUI-Dashboard]] — Real-time monitoring
+- [[CLI-Reference]] — `labyrinth report` command reference

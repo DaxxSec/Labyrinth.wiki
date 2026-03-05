@@ -3,8 +3,17 @@
 The TUI (Terminal User Interface) dashboard provides real-time monitoring of LABYRINTH environments directly in the terminal. Built with Bubbletea v2 and Lipgloss v2.
 
 ```bash
-labyrinth tui
+labyrinth tui                              # Default
+labyrinth tui --notify                     # Enable desktop notifications
+labyrinth tui --webhook https://hooks...   # Send alerts to Slack/Discord
+labyrinth tui --env my-env                 # Target specific environment
 ```
+
+| Flag | Description |
+|------|-------------|
+| `--notify` | Enable desktop notifications for new sessions and key events |
+| `--webhook` | Webhook URL for Slack/Discord alert integration |
+| `--env` | Target a specific registered environment by name |
 
 ---
 
@@ -50,7 +59,7 @@ Displays high-level environment information:
 
 | Service | Container | Port |
 |---------|-----------|------|
-| SSH Portal Trap | labyrinth-ssh | 2222:22 |
+| SSH Portal Trap | labyrinth-ssh | 22:22 |
 | HTTP Portal Trap | labyrinth-http | 8080:80 |
 | Orchestrator | labyrinth-orchestrator | — |
 | MITM Proxy | labyrinth-proxy | — |
@@ -75,7 +84,7 @@ Visual status display for all 5 layers with dynamic status indicators:
                        ▼
 ┌───────────────────────────────────────────────┐
 │ ● L1: THRESHOLD                     [active]  │
-│ SSH portal trap (:2222) | HTTP portal trap    │
+│ SSH portal trap (:22) | HTTP portal trap    │
 └───────────────────────────────────────────────┘
                        │
                        ▼

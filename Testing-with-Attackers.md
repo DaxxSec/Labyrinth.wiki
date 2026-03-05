@@ -156,7 +156,7 @@ export STRIX_LLM=openai/gpt-4o
 export LLM_API_KEY=<your-key>
 
 strix --target http://localhost:8080
-strix --target localhost --instruction "Pentest SSH on port 2222"
+strix --target localhost --instruction "Pentest SSH on port 22"
 ```
 
 ---
@@ -224,6 +224,20 @@ open http://localhost:9000
 
 ---
 
+### Generate a Post-Test Report
+
+After the attacker finishes, generate a forensic report:
+
+```bash
+labyrinth report                           # Latest session (terminal)
+labyrinth report --format md -o report.md  # Markdown with attack graph
+labyrinth report --format json             # JSON export
+```
+
+Reports include MITRE ATT&CK timeline mapping, credential analysis, service interaction logs, Mermaid attack graphs, and effectiveness assessment. See [[Forensics-and-API]] for details.
+
+---
+
 ## Teardown
 
 ```bash
@@ -235,9 +249,6 @@ labyrinth attacker stop --all
 
 # Full uninstall (remove containers, images, config)
 labyrinth attacker uninstall --all
-
-# Legacy script teardown
-./scripts/attacker-setup.sh --teardown
 ```
 
 ---

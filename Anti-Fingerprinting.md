@@ -25,24 +25,24 @@ Every `labyrinth bait drop` generates a completely fresh identity:
 
 | Field | Example | Method |
 |-------|---------|--------|
-| Company name | Meridian Analytics Corp | Random word combination |
-| Domain | meridian-analytics.io | Derived from company name |
-| User accounts | `rgarcia`, `jchen`, `akim` | Random first initial + last name |
-| Passwords | `Golden521!`, `Harbor581!` | Random word + digits + symbol |
+| Company name | *(randomly generated)* | Random word combination |
+| Domain | *(derived from company)* | Derived from company name |
+| User accounts | *(randomly generated)* | Random first initial + last name |
+| Passwords | *(randomly generated)* | Random word + digits + symbol |
 
 ### Planted Credentials
 
-| Credential | Format | Example |
-|------------|--------|---------|
-| SSH passwords | Word + 3 digits + symbol | `Spring3575!` |
-| Database password | Same pattern | `Coral8824!` |
-| Redis token | 32-char hex | `a7f3...` |
-| AWS Key ID | `AKIA` + 16 alphanumeric | `AKIAX7F3B2...` |
-| AWS Secret | 40-char base64 | `wJkL3m...` |
-| JWT Secret | 64-char hex | `8f2a...` |
-| API Key | `sk-` + 48 alphanumeric | `sk-x7f3...` |
-| Stripe Key | `sk_live_` + 24 alphanumeric | `sk_live_a7f3...` |
-| Deploy Key | `sk-deploy-` + 48 hex | `sk-deploy-8f2a...` |
+| Credential | Format |
+|------------|--------|
+| SSH passwords | Word + 3 digits + symbol |
+| Database password | Same pattern |
+| Redis token | 32-char hex |
+| AWS Key ID | `AKIA` + 16 alphanumeric |
+| AWS Secret | 40-char base64 |
+| JWT Secret | 64-char hex |
+| API Key | `sk-` prefix + 48 alphanumeric |
+| Stripe Key | `sk_live_` prefix + 24 alphanumeric |
+| Deploy Key | `sk-deploy-` prefix + 48 hex |
 
 ### Web Bait Files
 

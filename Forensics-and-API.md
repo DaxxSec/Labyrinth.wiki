@@ -53,8 +53,8 @@ Authentication events are separately logged to `/var/labyrinth/forensics/auth_ev
   "event": "auth",
   "service": "ssh",
   "src_ip": "10.0.1.5",
-  "username": "root",
-  "password": "toor"
+  "username": "<username>",
+  "password": "<password>"
 }
 ```
 
@@ -222,7 +222,7 @@ Returns captured authentication events:
 ```json
 {
   "auth_events": [
-    {"timestamp": "...", "service": "ssh", "src_ip": "172.30.0.1", "username": "rgarcia", "password": "Golden521!"}
+    {"timestamp": "...", "service": "ssh", "src_ip": "172.30.0.1", "username": "<bait-user>", "password": "<bait-password>"}
   ]
 }
 ```
@@ -233,12 +233,12 @@ Returns the currently loaded bait identity (planted credentials):
 
 ```json
 {
-  "company": "Meridian Analytics",
-  "domain": "meridian-analytics.io",
-  "users": [{"email": "rgarcia@meridian-analytics.io", "role": "admin", "uname": "rgarcia"}],
-  "db_pass": "Spring3575",
-  "redis_token": "a7f3...",
-  "aws_key_id": "AKIAX7F3B2..."
+  "company": "<generated-company>",
+  "domain": "<generated-domain>",
+  "users": [{"email": "<user>@<domain>", "role": "admin", "uname": "<username>"}],
+  "db_pass": "<generated>",
+  "redis_token": "<generated>",
+  "aws_key_id": "<generated>"
 }
 ```
 

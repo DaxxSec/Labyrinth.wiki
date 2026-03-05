@@ -89,8 +89,8 @@ Auth events are also written to `/var/labyrinth/forensics/auth_events.jsonl`:
   "event": "auth",
   "service": "ssh",
   "src_ip": "10.0.1.5",
-  "username": "root",
-  "password": "toor"
+  "username": "<username>",
+  "password": "<password>"
 }
 ```
 
